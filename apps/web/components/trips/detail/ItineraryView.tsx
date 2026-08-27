@@ -16,9 +16,9 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import type { ItineraryDay, MemberPresence } from '@tripwise/types';
+import dynamic from 'next/dynamic';
 import { useState, useMemo, useEffect } from 'react';
 
-import dynamic from 'next/dynamic';
 import { SortableItineraryItem } from './SortableItineraryItem';
 
 const ItineraryMap = dynamic(

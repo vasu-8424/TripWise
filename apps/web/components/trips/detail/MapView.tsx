@@ -219,7 +219,7 @@ export function MapView({
             // Distinct marker styling per type
             let markerBg = 'bg-stone-900 text-white';
             let markerIcon = '📍';
-            let markerBorder = 'border-white';
+            const markerBorder = 'border-white';
             let ringClass = '';
 
             if (m.type === 'hotel') {

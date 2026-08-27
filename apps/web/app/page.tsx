@@ -1,8 +1,8 @@
 'use client';
 
-import { useState, useRef, ChangeEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { type ChangeEvent, useState, useRef } from 'react';
 import { Upload } from 'lucide-react';
 
 export default function HomePage() {

@@ -246,7 +246,7 @@ export function TravelOptionsSection({
                 No transit options match your filter
               </h3>
               <p className="text-xs text-stone-600 max-w-md mx-auto leading-relaxed">
-                Try selecting "All" modes or clearing your search filter.
+                Try selecting &ldquo;All&rdquo; modes or clearing your search filter.
               </p>
               <button
                 type="button"

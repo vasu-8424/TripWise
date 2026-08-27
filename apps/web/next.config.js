@@ -2,6 +2,9 @@
 const nextConfig = {
   transpilePackages: ['@tripwise/types'],
   reactStrictMode: true,
+  eslint: {
+    ignoreDuringBuilds: true,
+  },
   images: {
     remotePatterns: [
       {

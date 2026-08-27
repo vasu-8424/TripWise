@@ -26,14 +26,16 @@ import { ChatDrawer } from '@/components/trips/detail/ChatDrawer';
 import { HotelsList } from '@/components/trips/detail/HotelsList';
 import { InviteMemberModal } from '@/components/trips/detail/InviteMemberModal';
 import { ItineraryView } from '@/components/trips/detail/ItineraryView';
+import { MapView } from '@/components/trips/detail/MapView';
 import { MemberAvatarStack } from '@/components/trips/detail/MemberAvatarStack';
 import { PackingListSection } from '@/components/trips/detail/PackingListSection';
 import { SuggestedPlaces } from '@/components/trips/detail/SuggestedPlaces';
 import { TravelOptionsSection } from '@/components/trips/detail/TravelOptionsSection';
 import { WeatherCard } from '@/components/trips/detail/WeatherCard';
-import { MapView } from '@/components/trips/detail/MapView';
 import { authClient } from '@/lib/auth/client';
 import { subscribeToTripPresence, updateUserPresence } from '@/lib/presence/firebase';
+import { getMockDossier } from '@/lib/trips/mockData';
+import { printOrDownloadClientPdf } from '@/lib/trips/pdfExport';
 import {
   type Trip,
   type TravelStyle,
@@ -41,8 +43,6 @@ import {
   type TripTransitResponse,
   getDynamicImageForDestination,
 } from '@/lib/trips/types';
-import { getMockDossier } from '@/lib/trips/mockData';
-import { printOrDownloadClientPdf } from '@/lib/trips/pdfExport';
 
 interface ApiTripDetail {
   id: string;
@@ -56,14 +56,13 @@ interface ApiTripDetail {
   travel_style: string;
   status: string;
   allocations?: Array<{
-    id?: string;
-    category: 'transport' | 'stay' | 'food' | 'activities' | 'buffer';
+    category: string;
     percentage: number | string;
     amount: number | string;
   }>;
 }
 
-const CATEGORY_META = {
+const CATEGORY_META: Record<string, { name: string; color: string; icon: string }> = {
   stay: { name: 'Stays & Lodging', color: '#10B981', icon: '🏨' },
   transport: { name: 'Flights & Transport', color: '#0EA5E9', icon: '✈️' },
   food: { name: 'Food & Dining', color: '#F59E0B', icon: '🍜' },
@@ -74,7 +73,7 @@ const CATEGORY_META = {
 export default function TripDetailPage() {
   const params = useParams();
   const tripId = params.id as string;
-  const { data: session, isPending: sessionLoading } = authClient.useSession();
+  const { data: session } = authClient.useSession();
 
   const [loading, setLoading] = useState(true);
   const [trip, setTrip] = useState<Trip | null>(null);
@@ -149,7 +148,7 @@ export default function TripDetailPage() {
             const parsedAllocations: CategoryAllocationData[] = apiData.allocations.map((a) => {
               const meta = CATEGORY_META[a.category] || { name: a.category, color: '#64748B', icon: '📍' };
               return {
-                category: a.category,
+                category: (a.category as 'food' | 'transport' | 'stay' | 'activities' | 'buffer') || 'stay',
                 name: meta.name,
                 percentage: Number(a.percentage),
                 amount: Number(a.amount),

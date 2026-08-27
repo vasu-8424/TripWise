@@ -1,5 +1,7 @@
 import type { Hotel, ItineraryDay, PackingItem, Place, WeatherForecastDay } from '@tripwise/types';
+
 import type { CategoryAllocationData } from '@/components/trips/detail/BudgetDonutChart';
+
 import type { Trip, TripTransitResponse } from './types';
 
 interface PdfExportOptions {

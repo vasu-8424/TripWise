@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, Suspense } from 'react';
 
 import { StepBudgetStyle } from '@/components/trips/new/StepBudgetStyle';
 import { StepDatesTravelers } from '@/components/trips/new/StepDatesTravelers';
@@ -23,7 +23,7 @@ interface NewTripFormData {
   travelStyle: TravelStyle;
 }
 
-export default function NewTripPage() {
+function NewTripWizard() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { data: session } = authClient.useSession();
@@ -116,8 +116,6 @@ export default function NewTripPage() {
         headers['Authorization'] = `Bearer ${token}`;
       }
 
-      console.log('[NewTrip] Sending payload to API:', `${apiUrl}/trips`, payload);
-
       const res = await fetch(`${apiUrl}/trips`, {
         method: 'POST',
         headers,
@@ -132,9 +130,7 @@ export default function NewTripPage() {
         }
       }
       throw new Error('API server returned error or not reachable');
-    } catch (err: unknown) {
-      console.warn('[NewTrip] Backend API not reachable, switching to client storage dossier mode:', err);
-      // Generate client-side trip ID and store parameters in sessionStorage for instant offline view
+    } catch {
       const clientTripId = `trip-${Date.now().toString(36)}`;
       if (typeof window !== 'undefined') {
         sessionStorage.setItem(
@@ -264,5 +260,19 @@ export default function NewTripPage() {
         )}
       </main>
     </div>
+  );
+}
+
+export default function NewTripPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-[#fbfbfa] flex items-center justify-center text-xs text-stone-500 font-bold uppercase tracking-wider">
+          Loading trip builder...
+        </div>
+      }
+    >
+      <NewTripWizard />
+    </Suspense>
   );
 }

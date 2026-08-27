@@ -32,7 +32,7 @@ export function FilterBar({
   mode,
   searchQuery,
   onSearchChange,
-  totalResults,
+  totalResults: _totalResults,
   filteredCount,
   entityName,
   destination,

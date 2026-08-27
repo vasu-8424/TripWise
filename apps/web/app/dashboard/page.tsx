@@ -45,7 +45,7 @@ export default function DashboardPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<SortOption>('date-asc');
   const [isNewTripModalOpen, setIsNewTripModalOpen] = useState(false);
-  const [prefilledDestination, setPrefilledDestination] = useState<string | undefined>();
+  const [prefilledDestination] = useState<string | undefined>();
 
   // Fetch real trips and user profile from NestJS API
   useEffect(() => {

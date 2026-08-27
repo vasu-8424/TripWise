@@ -123,7 +123,7 @@ export function HotelCard({
           {/* Why Recommended / Tagline */}
           {hotel.whyRecommended ? (
             <p className="text-xs text-stone-600 line-clamp-1 italic leading-relaxed">
-              "{hotel.whyRecommended}"
+              &ldquo;{hotel.whyRecommended}&rdquo;
             </p>
           ) : null}
 

@@ -5,6 +5,7 @@ import type {
   Place,
   WeatherForecastDay,
 } from '@tripwise/types';
+
 import { type Trip, type TripTransitResponse, getDynamicImageForDestination } from './types';
 
 // Destination-specific curated databases for offline / standalone preview
