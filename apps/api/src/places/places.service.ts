@@ -518,26 +518,133 @@ Output ONLY JSON in this exact structure without markdown backticks:
   }
 
   /**
-   * Performs live real-world geocoding & autocomplete suggestions for origin and destination search.
+   * Performs live Google Places Autocomplete + Place Details geocoding with Open-Meteo fallback.
+   * Restricts predictions to type '(cities)' and resolves real lat/lng, formatted_address, and place_id.
    */
   async searchLocations(query: string) {
     const cleanQuery = (query || '').trim();
     if (!cleanQuery || cleanQuery.length < 2) {
       // Return top global travel hubs
       return [
-        { id: 'kyoto-jp', name: 'Kyoto, Japan', city: 'Kyoto', country: 'Japan', countryCode: 'JP', region: 'Kansai', flag: '🇯🇵', lat: 35.0116, lng: 135.7681, airportCode: 'KIX' },
-        { id: 'paris-fr', name: 'Paris, France', city: 'Paris', country: 'France', countryCode: 'FR', region: 'Île-de-France', flag: '🇫🇷', lat: 48.8566, lng: 2.3522, airportCode: 'CDG' },
-        { id: 'tokyo-jp', name: 'Tokyo, Japan', city: 'Tokyo', country: 'Japan', countryCode: 'JP', region: 'Kanto', flag: '🇯🇵', lat: 35.6762, lng: 139.6503, airportCode: 'HND' },
-        { id: 'rome-it', name: 'Rome, Italy', city: 'Rome', country: 'Italy', countryCode: 'IT', region: 'Lazio', flag: '🇮🇹', lat: 41.9028, lng: 12.4964, airportCode: 'FCO' },
-        { id: 'bali-id', name: 'Bali, Indonesia', city: 'Denpasar', country: 'Indonesia', countryCode: 'ID', region: 'Bali', flag: '🇮🇩', lat: -8.4095, lng: 115.1889, airportCode: 'DPS' },
-        { id: 'sf-us', name: 'San Francisco, USA', city: 'San Francisco', country: 'United States', countryCode: 'US', region: 'California', flag: '🇺🇸', lat: 37.7749, lng: -122.4194, airportCode: 'SFO' },
-        { id: 'london-gb', name: 'London, United Kingdom', city: 'London', country: 'United Kingdom', countryCode: 'GB', region: 'Greater London', flag: '🇬🇧', lat: 51.5074, lng: -0.1278, airportCode: 'LHR' },
-        { id: 'nyc-us', name: 'New York, USA', city: 'New York', country: 'United States', countryCode: 'US', region: 'New York', flag: '🇺🇸', lat: 40.7128, lng: -74.006, airportCode: 'JFK' },
+        { id: 'kyoto-jp', placeId: 'ChIJ8S5-5X_6AWARJ3v8dJc9_8o', name: 'Kyoto, Japan', city: 'Kyoto', country: 'Japan', countryCode: 'JP', region: 'Kansai', flag: '🇯🇵', lat: 35.0116, lng: 135.7681, airportCode: 'KIX' },
+        { id: 'paris-fr', placeId: 'ChIJD7fiBh9u5kcRYJSMaMOCCwQ', name: 'Paris, France', city: 'Paris', country: 'France', countryCode: 'FR', region: 'Île-de-France', flag: '🇫🇷', lat: 48.8566, lng: 2.3522, airportCode: 'CDG' },
+        { id: 'tokyo-jp', placeId: 'ChIJ513Oi1bOGGARaFGWMrqIOrc', name: 'Tokyo, Japan', city: 'Tokyo', country: 'Japan', countryCode: 'JP', region: 'Kanto', flag: '🇯🇵', lat: 35.6762, lng: 139.6503, airportCode: 'HND' },
+        { id: 'rome-it', placeId: 'ChIJu46S-ZZhLxMROG5lkwZ3D7k', name: 'Rome, Italy', city: 'Rome', country: 'Italy', countryCode: 'IT', region: 'Lazio', flag: '🇮🇹', lat: 41.9028, lng: 12.4964, airportCode: 'FCO' },
+        { id: 'bali-id', placeId: 'ChIJ-b-0_L_F0i0R7y0Uq-1mYV4', name: 'Bali, Indonesia', city: 'Denpasar', country: 'Indonesia', countryCode: 'ID', region: 'Bali', flag: '🇮🇩', lat: -8.4095, lng: 115.1889, airportCode: 'DPS' },
+        { id: 'sf-us', placeId: 'ChIJIQBpAG2ahYAR_6128GcTUEo', name: 'San Francisco, USA', city: 'San Francisco', country: 'United States', countryCode: 'US', region: 'California', flag: '🇺🇸', lat: 37.7749, lng: -122.4194, airportCode: 'SFO' },
+        { id: 'london-gb', placeId: 'ChIJdd4hrwug2EcRmSrV3Vo6llI', name: 'London, United Kingdom', city: 'London', country: 'United Kingdom', countryCode: 'GB', region: 'Greater London', flag: '🇬🇧', lat: 51.5074, lng: -0.1278, airportCode: 'LHR' },
+        { id: 'nyc-us', placeId: 'ChIJOwg_06VPwokRYv534QaPC8g', name: 'New York, USA', city: 'New York', country: 'United States', countryCode: 'US', region: 'New York', flag: '🇺🇸', lat: 40.7128, lng: -74.006, airportCode: 'JFK' },
       ];
     }
 
+    const apiKey =
+      process.env['GOOGLE_PLACES_API_KEY'] ||
+      process.env['GOOGLE_AI_API_KEY'] ||
+      process.env['GEMINI_API_KEY'];
+
+    // 1. Try Google Places Autocomplete API with types=(cities)
+    if (apiKey) {
+      try {
+        const autoUrl = `https://maps.googleapis.com/maps/api/place/autocomplete/json?input=${encodeURIComponent(cleanQuery)}&types=(cities)&key=${apiKey}`;
+        const autoRes = await fetch(autoUrl);
+
+        if (autoRes.ok) {
+          const autoData = (await autoRes.json()) as {
+            status?: string;
+            predictions?: Array<{
+              place_id: string;
+              description: string;
+              structured_formatting?: {
+                main_text: string;
+                secondary_text?: string;
+              };
+              terms?: Array<{ value: string }>;
+            }>;
+          };
+
+          if (autoData.status === 'OK' && Array.isArray(autoData.predictions) && autoData.predictions.length > 0) {
+            // Resolve place details for top predictions to get real coordinates and place_id
+            const detailedResults = await Promise.all(
+              autoData.predictions.slice(0, 6).map(async (pred) => {
+                try {
+                  const detailsUrl = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${pred.place_id}&fields=place_id,formatted_address,geometry,photos,name,address_components&key=${apiKey}`;
+                  const detailsRes = await fetch(detailsUrl);
+                  if (detailsRes.ok) {
+                    const detailsData = (await detailsRes.json()) as {
+                      status?: string;
+                      result?: {
+                        place_id: string;
+                        formatted_address?: string;
+                        name?: string;
+                        geometry?: {
+                          location?: { lat: number; lng: number };
+                        };
+                        address_components?: Array<{
+                          long_name: string;
+                          short_name: string;
+                          types: string[];
+                        }>;
+                        photos?: Array<{ photo_reference: string }>;
+                      };
+                    };
+
+                    if (detailsData.status === 'OK' && detailsData.result) {
+                      const res = detailsData.result;
+                      const countryComp = res.address_components?.find((c) => c.types.includes('country'));
+                      const country = countryComp?.long_name || '';
+                      const countryCode = countryComp?.short_name || '';
+                      const flag = this.getCountryFlag(countryCode);
+
+                      let photoUrl: string | undefined;
+                      if (res.photos && res.photos[0]) {
+                        photoUrl = `https://maps.googleapis.com/maps/api/place/photo?maxwidth=800&photo_reference=${res.photos[0].photo_reference}&key=${apiKey}`;
+                      }
+
+                      return {
+                        id: `gplace-${pred.place_id}`,
+                        placeId: pred.place_id,
+                        name: res.formatted_address || pred.description,
+                        city: res.name || pred.structured_formatting?.main_text || cleanQuery,
+                        country,
+                        countryCode,
+                        region: pred.structured_formatting?.secondary_text || '',
+                        flag,
+                        lat: res.geometry?.location?.lat ?? 0,
+                        lng: res.geometry?.location?.lng ?? 0,
+                        photoUrl,
+                      };
+                    }
+                  }
+                } catch (detErr) {
+                  this.logger.debug(`Place details fetch failed for ${pred.place_id}: ${detErr}`);
+                }
+
+                // Fallback without geometry if details request failed
+                return {
+                  id: `gplace-${pred.place_id}`,
+                  placeId: pred.place_id,
+                  name: pred.description,
+                  city: pred.structured_formatting?.main_text || pred.description,
+                  country: pred.structured_formatting?.secondary_text || '',
+                  countryCode: '',
+                  region: pred.structured_formatting?.secondary_text || '',
+                  flag: '📍',
+                  lat: 0,
+                  lng: 0,
+                };
+              }),
+            );
+
+            return detailedResults;
+          }
+        }
+      } catch (gErr) {
+        this.logger.warn(`Google Places autocomplete error: ${gErr}`);
+      }
+    }
+
+    // 2. High-reliability fallback: Open-Meteo worldwide geocoding service
     try {
-      // 1. Query live Open-Meteo worldwide geocoding service
       const geoUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(cleanQuery)}&count=8&language=en&format=json`;
       const res = await fetch(geoUrl);
 
@@ -564,6 +671,7 @@ Output ONLY JSON in this exact structure without markdown backticks:
 
             return {
               id: `geo-${r.id}`,
+              placeId: `geo-${r.id}`,
               name,
               city: r.name,
               country,
@@ -580,10 +688,11 @@ Output ONLY JSON in this exact structure without markdown backticks:
       this.logger.warn(`Live geocoding error: ${err}`);
     }
 
-    // Fallback: return formatted search string
+    // 3. Fallback: return formatted search string
     return [
       {
         id: `custom-${Date.now()}`,
+        placeId: `custom-${Date.now()}`,
         name: cleanQuery,
         city: cleanQuery,
         country: '',
@@ -593,6 +702,94 @@ Output ONLY JSON in this exact structure without markdown backticks:
         lng: 0,
       },
     ];
+  }
+
+  /**
+   * Fetches high-resolution destination photo via Google Places Photos API and caches in PostgreSQL.
+   * Falls back to high-res curated landscape photos.
+   */
+  async getDestinationPhoto(destination: string, placeId?: string): Promise<string> {
+    const cleanDest = (destination || '').trim();
+    if (!cleanDest) {
+      return 'https://images.unsplash.com/photo-1488646953014-85cb44e25828?q=80&w=1600&auto=format&fit=crop';
+    }
+
+    // 1. Check PostgreSQL cache
+    try {
+      const cached = (await this.neon.sql`
+        SELECT photo_url FROM destination_photos
+        WHERE destination = ${cleanDest} OR (place_id IS NOT NULL AND place_id = ${placeId || ''})
+        LIMIT 1;
+      `) as Array<{ photo_url: string }>;
+
+      if (cached && cached[0]?.photo_url) {
+        return cached[0].photo_url;
+      }
+    } catch (dbErr) {
+      this.logger.debug(`Cache lookup error: ${dbErr}`);
+    }
+
+    const apiKey =
+      process.env['GOOGLE_PLACES_API_KEY'] ||
+      process.env['GOOGLE_AI_API_KEY'] ||
+      process.env['GEMINI_API_KEY'];
+
+    // 2. Fetch from Google Places Photos API
+    if (apiKey) {
+      try {
+        let photoRef: string | undefined;
+
+        if (placeId && !placeId.startsWith('geo-') && !placeId.startsWith('custom-')) {
+          const detailsUrl = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${placeId}&fields=photos&key=${apiKey}`;
+          const res = await fetch(detailsUrl);
+          if (res.ok) {
+            const data = (await res.json()) as { status?: string; result?: { photos?: Array<{ photo_reference: string }> } };
+            if (data.status === 'OK' && data.result?.photos?.[0]) {
+              photoRef = data.result.photos[0].photo_reference;
+            }
+          }
+        }
+
+        if (!photoRef) {
+          const findUrl = `https://maps.googleapis.com/maps/api/place/findplacefromtext/json?input=${encodeURIComponent(cleanDest)}&inputtype=textquery&fields=place_id,photos&key=${apiKey}`;
+          const res = await fetch(findUrl);
+          if (res.ok) {
+            const data = (await res.json()) as {
+              status?: string;
+              candidates?: Array<{ place_id: string; photos?: Array<{ photo_reference: string }> }>;
+            };
+            if (data.status === 'OK' && data.candidates?.[0]?.photos?.[0]) {
+              photoRef = data.candidates[0].photos[0].photo_reference;
+            }
+          }
+        }
+
+        if (photoRef) {
+          const photoUrl = `https://maps.googleapis.com/maps/api/place/photo?maxwidth=1600&photo_reference=${photoRef}&key=${apiKey}`;
+
+          // Cache in database
+          try {
+            await this.neon.sql`
+              INSERT INTO destination_photos (destination, place_id, photo_url)
+              VALUES (${cleanDest}, ${placeId || null}, ${photoUrl})
+              ON CONFLICT (destination) DO UPDATE SET
+                photo_url = EXCLUDED.photo_url,
+                place_id = EXCLUDED.place_id;
+            `;
+          } catch {
+            // ignore cache insert error
+          }
+
+          return photoUrl;
+        }
+      } catch (gErr) {
+        this.logger.warn(`Google Places Photo fetch error: ${gErr}`);
+      }
+    }
+
+    // 3. Fallback: return verified destination landscape photo
+    const fallbackPhoto = this.getDynamicPhoto(cleanDest, cleanDest);
+    return fallbackPhoto;
   }
 
   private getCountryFlag(countryCode: string): string {

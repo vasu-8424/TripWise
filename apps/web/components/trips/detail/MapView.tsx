@@ -98,16 +98,20 @@ export function MapView({
           mapInstanceRef.current = null;
         }
 
-        // Assemble unified markers list with deterministic coordinate spread if lat/lng are omitted
+        // Assemble unified markers list using real database coordinates whenever available
         const markers: MapMarkerItem[] = [];
 
         // 1. Hotels
         hotels.forEach((h, idx) => {
           const isSelected = h.id === selectedHotelId || Boolean(h.isSelected);
-          let lat = (h as unknown as { lat?: number }).lat;
-          let lng = (h as unknown as { lng?: number }).lng;
+          const rawLat = (h as unknown as { lat?: number }).lat;
+          const rawLng = (h as unknown as { lng?: number }).lng;
+          const hasRealCoords = typeof rawLat === 'number' && typeof rawLng === 'number' && (Math.abs(rawLat) > 0.01 || Math.abs(rawLng) > 0.01);
 
-          if (typeof lat !== 'number' || typeof lng !== 'number') {
+          let lat = rawLat;
+          let lng = rawLng;
+
+          if (!hasRealCoords) {
             const angle = (idx / Math.max(hotels.length, 1)) * 2 * Math.PI;
             const distance = 0.02 + (idx % 3) * 0.012;
             lat = center[0] + Math.sin(angle) * distance;
@@ -118,8 +122,8 @@ export function MapView({
             id: h.id,
             name: h.name,
             category: isSelected ? 'Selected Stay' : 'Accommodation',
-            lat,
-            lng,
+            lat: lat!,
+            lng: lng!,
             type: 'hotel',
             rating: h.rating,
             photoUrl: h.photoUrl,
@@ -131,10 +135,12 @@ export function MapView({
 
         // 2. Places & Sights
         places.forEach((p, idx) => {
+          const hasRealCoords = typeof p.lat === 'number' && typeof p.lng === 'number' && (Math.abs(p.lat) > 0.01 || Math.abs(p.lng) > 0.01);
+
           let lat = p.lat;
           let lng = p.lng;
 
-          if (typeof lat !== 'number' || typeof lng !== 'number') {
+          if (!hasRealCoords) {
             const angle = ((idx + 0.5) / Math.max(places.length, 1)) * 2 * Math.PI;
             const distance = 0.015 + (idx % 4) * 0.015;
             lat = center[0] + Math.cos(angle) * distance;
@@ -145,8 +151,8 @@ export function MapView({
             id: p.id,
             name: p.name,
             category: p.category || 'Attraction',
-            lat,
-            lng,
+            lat: lat!,
+            lng: lng!,
             type: 'place',
             rating: p.rating,
             photoUrl: p.photoUrl,
@@ -157,10 +163,12 @@ export function MapView({
 
         // 3. Itinerary Stops
         itineraryItems.forEach((item, idx) => {
+          const hasRealCoords = typeof item.lat === 'number' && typeof item.lng === 'number' && (Math.abs(item.lat) > 0.01 || Math.abs(item.lng) > 0.01);
+
           let lat = item.lat;
           let lng = item.lng;
 
-          if (typeof lat !== 'number' || typeof lng !== 'number') {
+          if (!hasRealCoords) {
             const angle = (idx / Math.max(itineraryItems.length, 1)) * 2 * Math.PI;
             const distance = 0.01 + (idx % 2) * 0.008;
             lat = center[0] + Math.sin(angle) * distance;
@@ -171,8 +179,8 @@ export function MapView({
             id: item.id,
             name: `Stop ${idx + 1}: ${item.title}`,
             category: item.category || 'Itinerary Stop',
-            lat,
-            lng,
+            lat: lat!,
+            lng: lng!,
             type: 'itinerary',
           });
         });
@@ -201,10 +209,12 @@ export function MapView({
         });
         mapInstanceRef.current = map;
 
-        // Clean CartoDB Voyager tiles (luxury minimal cartography)
-        L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+        // Standard OpenStreetMap public tile server (100% free, zero watermarks, no API key required)
+        const osmTileUrl = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+        console.log('[MapView] Using OSM Tile Layer:', osmTileUrl);
+        L.tileLayer(osmTileUrl, {
           maxZoom: 19,
-          subdomains: 'abcd',
+          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
         }).addTo(map);
 
         L.control.zoom({ position: 'bottomright' }).addTo(map);

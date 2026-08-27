@@ -14,7 +14,14 @@ import type { TravelStyle } from '@/lib/trips/types';
 
 interface NewTripFormData {
   sourceLocation: string;
+  sourceLat?: number;
+  sourceLng?: number;
+  sourcePlaceId?: string;
   destinationLocation: string;
+  destinationLat?: number;
+  destinationLng?: number;
+  destinationPlaceId?: string;
+  coverPhotoUrl?: string;
   startDate: string;
   endDate: string;
   travelersCount: number;
@@ -35,7 +42,13 @@ function NewTripWizard() {
   // Form State persisted across all steps
   const [formData, setFormData] = useState<NewTripFormData>({
     sourceLocation: 'Bangalore, India',
+    sourceLat: 12.9716,
+    sourceLng: 77.5946,
+    sourcePlaceId: 'ChIJbU60yXAWrjsR4E9-UejD3_g',
     destinationLocation: 'Mumbai, India',
+    destinationLat: 19.076,
+    destinationLng: 72.8777,
+    destinationPlaceId: 'ChIJwe1EZjDG5zsRaYxkjYnFYrc',
     startDate: '2026-10-15',
     endDate: '2026-10-21',
     travelersCount: 2,
@@ -50,11 +63,38 @@ function NewTripWizard() {
     if (prompt) {
       const lower = prompt.toLowerCase();
       if (lower.includes('japan') || lower.includes('kyoto') || lower.includes('tokyo')) {
-        setFormData((prev) => ({ ...prev, destinationLocation: 'Kyoto, Japan', travelStyle: 'cultural', currency: 'USD', totalBudget: 4200 }));
+        setFormData((prev) => ({
+          ...prev,
+          destinationLocation: 'Kyoto, Japan',
+          destinationLat: 35.0116,
+          destinationLng: 135.7681,
+          destinationPlaceId: 'ChIJ8S5-5X_6AWARJ3v8dJc9_8o',
+          travelStyle: 'cultural',
+          currency: 'USD',
+          totalBudget: 4200,
+        }));
       } else if (lower.includes('paris') || lower.includes('france')) {
-        setFormData((prev) => ({ ...prev, destinationLocation: 'Paris, France', travelStyle: 'luxury', currency: 'EUR', totalBudget: 3500 }));
+        setFormData((prev) => ({
+          ...prev,
+          destinationLocation: 'Paris, France',
+          destinationLat: 48.8566,
+          destinationLng: 2.3522,
+          destinationPlaceId: 'ChIJD7fiBh9u5kcRYJSMaMOCCwQ',
+          travelStyle: 'luxury',
+          currency: 'EUR',
+          totalBudget: 3500,
+        }));
       } else if (lower.includes('delhi') || lower.includes('india') || lower.includes('mumbai')) {
-        setFormData((prev) => ({ ...prev, destinationLocation: 'Mumbai, India', travelStyle: 'mixed', currency: 'INR', totalBudget: 10000 }));
+        setFormData((prev) => ({
+          ...prev,
+          destinationLocation: 'Mumbai, India',
+          destinationLat: 19.076,
+          destinationLng: 72.8777,
+          destinationPlaceId: 'ChIJwe1EZjDG5zsRaYxkjYnFYrc',
+          travelStyle: 'mixed',
+          currency: 'INR',
+          totalBudget: 10000,
+        }));
       }
     }
   }, [searchParams]);
@@ -94,7 +134,14 @@ function NewTripWizard() {
 
     const payload = {
       sourceLocation: formData.sourceLocation,
+      sourceLat: formData.sourceLat,
+      sourceLng: formData.sourceLng,
+      sourcePlaceId: formData.sourcePlaceId,
       destinationLocation: formData.destinationLocation,
+      destinationLat: formData.destinationLat,
+      destinationLng: formData.destinationLng,
+      destinationPlaceId: formData.destinationPlaceId,
+      coverPhotoUrl: formData.coverPhotoUrl,
       startDate: formData.startDate,
       endDate: formData.endDate,
       totalBudget: formData.totalBudget,
@@ -107,6 +154,7 @@ function NewTripWizard() {
     try {
       const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
       const token = session?.session?.token;
+      const userId = session?.user?.id;
 
       const headers: Record<string, string> = {
         'Content-Type': 'application/json',
@@ -114,6 +162,9 @@ function NewTripWizard() {
 
       if (token) {
         headers['Authorization'] = `Bearer ${token}`;
+        if (userId) {
+          headers['x-user-id'] = userId;
+        }
       }
 
       const res = await fetch(`${apiUrl}/trips`, {

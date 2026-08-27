@@ -89,7 +89,14 @@ export class TripsService {
         total_budget,
         currency,
         travel_style,
-        status
+        status,
+        source_lat,
+        source_lng,
+        source_place_id,
+        destination_lat,
+        destination_lng,
+        destination_place_id,
+        cover_photo_url
       )
       VALUES (
         ${userId},
@@ -100,7 +107,14 @@ export class TripsService {
         ${budget},
         ${currency},
         ${travelStyle},
-        ${status}::trip_status
+        ${status}::trip_status,
+        ${dto.sourceLat ?? null},
+        ${dto.sourceLng ?? null},
+        ${dto.sourcePlaceId ?? null},
+        ${dto.destinationLat ?? null},
+        ${dto.destinationLng ?? null},
+        ${dto.destinationPlaceId ?? null},
+        ${dto.coverPhotoUrl ?? null}
       )
       RETURNING *
     `) as unknown as TripRow[];
@@ -321,7 +335,8 @@ export class TripsService {
    * Get all trips for the authenticated user.
    */
   async findAll(userId: string) {
-    const isDev = process.env['NODE_ENV'] !== 'production' || process.env['ALLOW_DEV_AUTH'] === 'true';
+    this.logger.log(`[TripsService] Querying trips for user_id: ${userId}`);
+    const isDemoUser = ['user-demo-admin', 'qa-lead-user', 'demo-user', 'traveler-demo'].includes(userId);
     const trips = (await this.neon.sql`
       SELECT t.*,
         COALESCE(
@@ -337,11 +352,12 @@ export class TripsService {
          ) as allocations
       FROM trips t
       LEFT JOIN budget_allocations b ON t.id = b.trip_id
-      WHERE (t.user_id = ${userId} OR t.user_id IN ('user-demo-admin', 'qa-lead-user', 'demo-user', 'traveler-demo') OR ${isDev})
+      WHERE (t.user_id = ${userId} OR (${isDemoUser} AND t.user_id IN ('user-demo-admin', 'qa-lead-user', 'demo-user', 'traveler-demo')))
       GROUP BY t.id
       ORDER BY t.start_date DESC
     `) as unknown as (TripRow & { allocations: BudgetAllocationRow[] })[];
 
+    this.logger.log(`[TripsService] Found ${trips.length} trips for user_id: ${userId}`);
     return trips;
   }
 
@@ -349,7 +365,8 @@ export class TripsService {
    * Get a single trip by ID scoped to the authenticated user.
    */
   async findOne(userId: string, tripId: string) {
-    const isDev = process.env['NODE_ENV'] !== 'production' || process.env['ALLOW_DEV_AUTH'] === 'true';
+    this.logger.log(`[TripsService] Querying trip ${tripId} for user_id: ${userId}`);
+    const isDemoUser = ['user-demo-admin', 'qa-lead-user', 'demo-user', 'traveler-demo'].includes(userId);
     const rows = (await this.neon.sql`
       SELECT t.*,
         COALESCE(
@@ -365,7 +382,7 @@ export class TripsService {
          ) as allocations
       FROM trips t
       LEFT JOIN budget_allocations b ON t.id = b.trip_id
-      WHERE t.id = ${tripId} AND (t.user_id = ${userId} OR ${isDev})
+      WHERE t.id = ${tripId} AND (t.user_id = ${userId} OR (${isDemoUser} AND t.user_id IN ('user-demo-admin', 'qa-lead-user', 'demo-user', 'traveler-demo')))
       GROUP BY t.id
     `) as unknown as (TripRow & { allocations: BudgetAllocationRow[] })[];
 

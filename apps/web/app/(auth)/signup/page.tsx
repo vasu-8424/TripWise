@@ -75,7 +75,7 @@ export default function SignupPage() {
   };
 
   return (
-    <div className="w-full max-w-md rounded-[32px] border border-black/10 bg-white p-8 sm:p-10 shadow-[0_0_4px_0_rgba(0,0,0,0.1)]">
+    <div className="w-full max-w-md rounded-[36px] border border-white/60 bg-white/95 backdrop-blur-2xl p-8 sm:p-10 shadow-[0_20px_50px_rgba(0,0,0,0.35)] animate-slide-up">
       {/* Title & Subtitle */}
       <div className="text-center space-y-2 mb-8">
         <h1 className="font-sans text-2xl font-medium tracking-[-0.03em] text-tripwise-text">

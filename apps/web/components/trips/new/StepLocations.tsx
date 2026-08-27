@@ -4,6 +4,7 @@ import { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 
 export interface LocationResult {
   id: string;
+  placeId?: string;
   name: string;
   city: string;
   country: string;
@@ -13,68 +14,79 @@ export interface LocationResult {
   airportCode?: string;
   lat?: number;
   lng?: number;
+  photoUrl?: string;
 }
 
 interface StepLocationsProps {
   sourceLocation: string;
   destinationLocation: string;
-  onUpdate: (data: { sourceLocation?: string; destinationLocation?: string }) => void;
+  onUpdate: (data: {
+    sourceLocation?: string;
+    sourceLat?: number;
+    sourceLng?: number;
+    sourcePlaceId?: string;
+    destinationLocation?: string;
+    destinationLat?: number;
+    destinationLng?: number;
+    destinationPlaceId?: string;
+    coverPhotoUrl?: string;
+  }) => void;
   onNext: () => void;
 }
 
 const GLOBAL_LOCATIONS: LocationResult[] = [
   // North America
-  { id: 'sfo-us', name: 'San Francisco, USA', city: 'San Francisco', country: 'United States', countryCode: 'US', region: 'California', flag: '🇺🇸', airportCode: 'SFO' },
-  { id: 'jfk-us', name: 'New York, USA', city: 'New York', country: 'United States', countryCode: 'US', region: 'New York', flag: '🇺🇸', airportCode: 'JFK' },
-  { id: 'lax-us', name: 'Los Angeles, USA', city: 'Los Angeles', country: 'United States', countryCode: 'US', region: 'California', flag: '🇺🇸', airportCode: 'LAX' },
-  { id: 'ord-us', name: 'Chicago, USA', city: 'Chicago', country: 'United States', countryCode: 'US', region: 'Illinois', flag: '🇺🇸', airportCode: 'ORD' },
-  { id: 'mia-us', name: 'Miami, USA', city: 'Miami', country: 'United States', countryCode: 'US', region: 'Florida', flag: '🇺🇸', airportCode: 'MIA' },
-  { id: 'sea-us', name: 'Seattle, USA', city: 'Seattle', country: 'United States', countryCode: 'US', region: 'Washington', flag: '🇺🇸', airportCode: 'SEA' },
-  { id: 'bos-us', name: 'Boston, USA', city: 'Boston', country: 'United States', countryCode: 'US', region: 'Massachusetts', flag: '🇺🇸', airportCode: 'BOS' },
-  { id: 'yyz-ca', name: 'Toronto, Canada', city: 'Toronto', country: 'Canada', countryCode: 'CA', region: 'Ontario', flag: '🇨🇦', airportCode: 'YYZ' },
-  { id: 'yvr-ca', name: 'Vancouver, Canada', city: 'Vancouver', country: 'Canada', countryCode: 'CA', region: 'British Columbia', flag: '🇨🇦', airportCode: 'YVR' },
-  { id: 'mex-mx', name: 'Mexico City, Mexico', city: 'Mexico City', country: 'Mexico', countryCode: 'MX', region: 'CDMX', flag: '🇲🇽', airportCode: 'MEX' },
+  { id: 'sfo-us', placeId: 'ChIJIQBpAG2ahYAR_6128GcTUEo', name: 'San Francisco, USA', city: 'San Francisco', country: 'United States', countryCode: 'US', region: 'California', flag: '🇺🇸', airportCode: 'SFO', lat: 37.7749, lng: -122.4194 },
+  { id: 'jfk-us', placeId: 'ChIJOwg_06VPwokRYv534QaPC8g', name: 'New York, USA', city: 'New York', country: 'United States', countryCode: 'US', region: 'New York', flag: '🇺🇸', airportCode: 'JFK', lat: 40.7128, lng: -74.006 },
+  { id: 'lax-us', placeId: 'ChIJE9on3F3HwoAR9AhGJW_fL-I', name: 'Los Angeles, USA', city: 'Los Angeles', country: 'United States', countryCode: 'US', region: 'California', flag: '🇺🇸', airportCode: 'LAX', lat: 34.0522, lng: -118.2437 },
+  { id: 'ord-us', placeId: 'ChIJ7cv00DwsDogRAMDACa2m4K8', name: 'Chicago, USA', city: 'Chicago', country: 'United States', countryCode: 'US', region: 'Illinois', flag: '🇺🇸', airportCode: 'ORD', lat: 41.8781, lng: -87.6298 },
+  { id: 'mia-us', placeId: 'ChIJEcHIDqKw2YgRZUflxGQaqus', name: 'Miami, USA', city: 'Miami', country: 'United States', countryCode: 'US', region: 'Florida', flag: '🇺🇸', airportCode: 'MIA', lat: 25.7617, lng: -80.1918 },
+  { id: 'sea-us', placeId: 'ChIJVTPokGroUQ0RtHPmQAtOWnw', name: 'Seattle, USA', city: 'Seattle', country: 'United States', countryCode: 'US', region: 'Washington', flag: '🇺🇸', airportCode: 'SEA', lat: 47.6062, lng: -122.3321 },
+  { id: 'bos-us', placeId: 'ChIJGzEwwFq444kNhw2huvzkIQM', name: 'Boston, USA', city: 'Boston', country: 'United States', countryCode: 'US', region: 'Massachusetts', flag: '🇺🇸', airportCode: 'BOS', lat: 42.3601, lng: -71.0589 },
+  { id: 'yyz-ca', placeId: 'ChIJpTvG15DL1IkRd8S0KlBVNTI', name: 'Toronto, Canada', city: 'Toronto', country: 'Canada', countryCode: 'CA', region: 'Ontario', flag: '🇨🇦', airportCode: 'YYZ', lat: 43.6532, lng: -79.3832 },
+  { id: 'yvr-ca', placeId: 'ChIJs0-pQ_FzhlQRi_YMo-d9yYV', name: 'Vancouver, Canada', city: 'Vancouver', country: 'Canada', countryCode: 'CA', region: 'British Columbia', flag: '🇨🇦', airportCode: 'YVR', lat: 49.2827, lng: -123.1207 },
+  { id: 'mex-mx', placeId: 'ChIJU1NoiS_60YURmSmwZgfdPoU', name: 'Mexico City, Mexico', city: 'Mexico City', country: 'Mexico', countryCode: 'MX', region: 'CDMX', flag: '🇲🇽', airportCode: 'MEX', lat: 19.4326, lng: -99.1332 },
 
   // Europe
-  { id: 'lhr-gb', name: 'London, United Kingdom', city: 'London', country: 'United Kingdom', countryCode: 'GB', region: 'Greater London', flag: '🇬🇧', airportCode: 'LHR' },
-  { id: 'cdg-fr', name: 'Paris, France', city: 'Paris', country: 'France', countryCode: 'FR', region: 'Île-de-France', flag: '🇫🇷', airportCode: 'CDG' },
-  { id: 'fco-it', name: 'Rome, Italy', city: 'Rome', country: 'Italy', countryCode: 'IT', region: 'Lazio', flag: '🇮🇹', airportCode: 'FCO' },
-  { id: 'bcn-es', name: 'Barcelona, Spain', city: 'Barcelona', country: 'Spain', countryCode: 'ES', region: 'Catalonia', flag: '🇪🇸', airportCode: 'BCN' },
-  { id: 'mad-es', name: 'Madrid, Spain', city: 'Madrid', country: 'Spain', countryCode: 'ES', region: 'Madrid', flag: '🇪🇸', airportCode: 'MAD' },
-  { id: 'ams-nl', name: 'Amsterdam, Netherlands', city: 'Amsterdam', country: 'Netherlands', countryCode: 'NL', region: 'North Holland', flag: '🇳🇱', airportCode: 'AMS' },
-  { id: 'ber-de', name: 'Berlin, Germany', city: 'Berlin', country: 'Germany', countryCode: 'DE', region: 'Berlin', flag: '🇩🇪', airportCode: 'BER' },
-  { id: 'muc-de', name: 'Munich, Germany', city: 'Munich', country: 'Germany', countryCode: 'DE', region: 'Bavaria', flag: '🇩🇪', airportCode: 'MUC' },
-  { id: 'zrh-ch', name: 'Zurich, Switzerland', city: 'Zurich', country: 'Switzerland', countryCode: 'CH', region: 'Zurich', flag: '🇨🇭', airportCode: 'ZRH' },
-  { id: 'vie-at', name: 'Vienna, Austria', city: 'Vienna', country: 'Austria', countryCode: 'AT', region: 'Vienna', flag: '🇦🇹', airportCode: 'VIE' },
-  { id: 'ath-gr', name: 'Athens, Greece', city: 'Athens', country: 'Greece', countryCode: 'GR', region: 'Attica', flag: '🇬🇷', airportCode: 'ATH' },
-  { id: 'jtr-gr', name: 'Santorini, Greece', city: 'Santorini', country: 'Greece', countryCode: 'GR', region: 'Cyclades', flag: '🇬🇷', airportCode: 'JTR' },
-  { id: 'nap-it', name: 'Amalfi Coast, Italy', city: 'Amalfi', country: 'Italy', countryCode: 'IT', region: 'Campania', flag: '🇮🇹', airportCode: 'NAP' },
-  { id: 'kef-is', name: 'Reykjavik, Iceland', city: 'Reykjavik', country: 'Iceland', countryCode: 'IS', region: 'Capital Region', flag: '🇮🇸', airportCode: 'KEF' },
+  { id: 'lhr-gb', placeId: 'ChIJdd4hrwug2EcRmSrV3Vo6llI', name: 'London, United Kingdom', city: 'London', country: 'United Kingdom', countryCode: 'GB', region: 'Greater London', flag: '🇬🇧', airportCode: 'LHR', lat: 51.5074, lng: -0.1278 },
+  { id: 'cdg-fr', placeId: 'ChIJD7fiBh9u5kcRYJSMaMOCCwQ', name: 'Paris, France', city: 'Paris', country: 'France', countryCode: 'FR', region: 'Île-de-France', flag: '🇫🇷', airportCode: 'CDG', lat: 48.8566, lng: 2.3522 },
+  { id: 'fco-it', placeId: 'ChIJu46S-ZZhLxMROG5lkwZ3D7k', name: 'Rome, Italy', city: 'Rome', country: 'Italy', countryCode: 'IT', region: 'Lazio', flag: '🇮🇹', airportCode: 'FCO', lat: 41.9028, lng: 12.4964 },
+  { id: 'bcn-es', placeId: 'ChIJ5TCOcRaYpBIRCmZHTogUn8Q', name: 'Barcelona, Spain', city: 'Barcelona', country: 'Spain', countryCode: 'ES', region: 'Catalonia', flag: '🇪🇸', airportCode: 'BCN', lat: 41.3879, lng: 2.1699 },
+  { id: 'mad-es', placeId: 'ChIJgTWjAleExport0_M31g7w3', name: 'Madrid, Spain', city: 'Madrid', country: 'Spain', countryCode: 'ES', region: 'Madrid', flag: '🇪🇸', airportCode: 'MAD', lat: 40.4168, lng: -3.7038 },
+  { id: 'ams-nl', placeId: 'ChIJVXealLU_xkcRja_At0z9AGY', name: 'Amsterdam, Netherlands', city: 'Amsterdam', country: 'Netherlands', countryCode: 'NL', region: 'North Holland', flag: '🇳🇱', airportCode: 'AMS', lat: 52.3676, lng: 4.9041 },
+  { id: 'ber-de', placeId: 'ChIJAVkDP2tqhkcRrwSpMdelqUQ', name: 'Berlin, Germany', city: 'Berlin', country: 'Germany', countryCode: 'DE', region: 'Berlin', flag: '🇩🇪', airportCode: 'BER', lat: 52.52, lng: 13.405 },
+  { id: 'muc-de', placeId: 'ChIJ2V-Mo_l1nkcRfZixaa6UC4w', name: 'Munich, Germany', city: 'Munich', country: 'Germany', countryCode: 'DE', region: 'Bavaria', flag: '🇩🇪', airportCode: 'MUC', lat: 48.1351, lng: 11.582 },
+  { id: 'zrh-ch', placeId: 'ChIJGaK-SZcLkEcRA9wf5_GNbuY', name: 'Zurich, Switzerland', city: 'Zurich', country: 'Switzerland', countryCode: 'CH', region: 'Zurich', flag: '🇨🇭', airportCode: 'ZRH', lat: 47.3769, lng: 8.5417 },
+  { id: 'vie-at', placeId: 'ChIJn8o2UZ4HbUcRR-L_YkQ1EbE', name: 'Vienna, Austria', city: 'Vienna', country: 'Austria', countryCode: 'AT', region: 'Vienna', flag: '🇦🇹', airportCode: 'VIE', lat: 48.2082, lng: 16.3738 },
+  { id: 'ath-gr', placeId: 'ChIJ8UNwBh-9oRQR3Y1mdkU1Nic', name: 'Athens, Greece', city: 'Athens', country: 'Greece', countryCode: 'GR', region: 'Attica', flag: '🇬🇷', airportCode: 'ATH', lat: 37.9838, lng: 23.7275 },
+  { id: 'jtr-gr', placeId: 'ChIJ-WbW0_L_F0i0R7y0Uq-1mYV4', name: 'Santorini, Greece', city: 'Santorini', country: 'Greece', countryCode: 'GR', region: 'Cyclades', flag: '🇬🇷', airportCode: 'JTR', lat: 36.3932, lng: 25.4615 },
+  { id: 'nap-it', placeId: 'ChIJp3Z0J5m9OhMR66p_dD0JqYg', name: 'Amalfi Coast, Italy', city: 'Amalfi', country: 'Italy', countryCode: 'IT', region: 'Campania', flag: '🇮🇹', airportCode: 'NAP', lat: 40.634, lng: 14.6027 },
+  { id: 'kef-is', placeId: 'ChIJd_om0ul1O0gR_J0W2l3XqYw', name: 'Reykjavik, Iceland', city: 'Reykjavik', country: 'Iceland', countryCode: 'IS', region: 'Capital Region', flag: '🇮🇸', airportCode: 'KEF', lat: 64.1466, lng: -21.9426 },
 
   // Asia & Middle East
-  { id: 'hnd-jp', name: 'Tokyo, Japan', city: 'Tokyo', country: 'Japan', countryCode: 'JP', region: 'Kanto', flag: '🇯🇵', airportCode: 'HND' },
-  { id: 'kix-jp', name: 'Kyoto, Japan', city: 'Kyoto', country: 'Japan', countryCode: 'JP', region: 'Kansai', flag: '🇯🇵', airportCode: 'KIX' },
-  { id: 'itm-jp', name: 'Osaka, Japan', city: 'Osaka', country: 'Japan', countryCode: 'JP', region: 'Kansai', flag: '🇯🇵', airportCode: 'ITM' },
-  { id: 'icn-kr', name: 'Seoul, South Korea', city: 'Seoul', country: 'South Korea', countryCode: 'KR', region: 'Seoul', flag: '🇰🇷', airportCode: 'ICN' },
-  { id: 'sin-sg', name: 'Singapore, Singapore', city: 'Singapore', country: 'Singapore', countryCode: 'SG', region: 'Central', flag: '🇸🇬', airportCode: 'SIN' },
-  { id: 'bkk-th', name: 'Bangkok, Thailand', city: 'Bangkok', country: 'Thailand', countryCode: 'TH', region: 'Central Thailand', flag: '🇹🇭', airportCode: 'BKK' },
-  { id: 'dps-id', name: 'Bali, Indonesia', city: 'Denpasar', country: 'Indonesia', countryCode: 'ID', region: 'Bali', flag: '🇮🇩', airportCode: 'DPS' },
-  { id: 'del-in', name: 'Delhi, India', city: 'New Delhi', country: 'India', countryCode: 'IN', region: 'NCR', flag: '🇮🇳', airportCode: 'DEL' },
-  { id: 'bom-in', name: 'Mumbai, India', city: 'Mumbai', country: 'India', countryCode: 'IN', region: 'Maharashtra', flag: '🇮🇳', airportCode: 'BOM' },
-  { id: 'blr-in', name: 'Bangalore, India', city: 'Bangalore', country: 'India', countryCode: 'IN', region: 'Karnataka', flag: '🇮🇳', airportCode: 'BLR' },
-  { id: 'jai-in', name: 'Jaipur, India', city: 'Jaipur', country: 'India', countryCode: 'IN', region: 'Rajasthan', flag: '🇮🇳', airportCode: 'JAI' },
-  { id: 'agr-in', name: 'Agra, India', city: 'Agra', country: 'India', countryCode: 'IN', region: 'Uttar Pradesh', flag: '🇮🇳', airportCode: 'AGR' },
-  { id: 'dxb-ae', name: 'Dubai, UAE', city: 'Dubai', country: 'United Arab Emirates', countryCode: 'AE', region: 'Dubai', flag: '🇦🇪', airportCode: 'DXB' },
-  { id: 'doh-qa', name: 'Doha, Qatar', city: 'Doha', country: 'Qatar', countryCode: 'QA', region: 'Ad-Dawhah', flag: '🇶🇦', airportCode: 'DOH' },
-  { id: 'ist-tr', name: 'Istanbul, Turkey', city: 'Istanbul', country: 'Turkey', countryCode: 'TR', region: 'Marmara', flag: '🇹🇷', airportCode: 'IST' },
-  { id: 'cai-eg', name: 'Cairo, Egypt', city: 'Cairo', country: 'Egypt', countryCode: 'EG', region: 'Cairo', flag: '🇪🇬', airportCode: 'CAI' },
+  { id: 'hnd-jp', placeId: 'ChIJ513Oi1bOGGARaFGWMrqIOrc', name: 'Tokyo, Japan', city: 'Tokyo', country: 'Japan', countryCode: 'JP', region: 'Kanto', flag: '🇯🇵', airportCode: 'HND', lat: 35.6762, lng: 139.6503 },
+  { id: 'kix-jp', placeId: 'ChIJ8S5-5X_6AWARJ3v8dJc9_8o', name: 'Kyoto, Japan', city: 'Kyoto', country: 'Japan', countryCode: 'JP', region: 'Kansai', flag: '🇯🇵', airportCode: 'KIX', lat: 35.0116, lng: 135.7681 },
+  { id: 'itm-jp', placeId: 'ChIJ0T6JtM7hAGARd8LpIqC6pT8', name: 'Osaka, Japan', city: 'Osaka', country: 'Japan', countryCode: 'JP', region: 'Kansai', flag: '🇯🇵', airportCode: 'ITM', lat: 34.6937, lng: 135.5023 },
+  { id: 'icn-kr', placeId: 'ChIJzWXFYYuifDUR64Pq5TNQybU', name: 'Seoul, South Korea', city: 'Seoul', country: 'South Korea', countryCode: 'KR', region: 'Seoul', flag: '🇰🇷', airportCode: 'ICN', lat: 37.5665, lng: 126.978 },
+  { id: 'sin-sg', placeId: 'ChIJdZOLii5a2jER7jP_V5q1wV0', name: 'Singapore, Singapore', city: 'Singapore', country: 'Singapore', countryCode: 'SG', region: 'Central', flag: '🇸🇬', airportCode: 'SIN', lat: 1.3521, lng: 103.8198 },
+  { id: 'bkk-th', placeId: 'ChIJ82ENKDJgHTERaILRkgL_cPQ', name: 'Bangkok, Thailand', city: 'Bangkok', country: 'Thailand', countryCode: 'TH', region: 'Central Thailand', flag: '🇹🇭', airportCode: 'BKK', lat: 13.7563, lng: 100.5018 },
+  { id: 'dps-id', placeId: 'ChIJ-b-0_L_F0i0R7y0Uq-1mYV4', name: 'Bali, Indonesia', city: 'Denpasar', country: 'Indonesia', countryCode: 'ID', region: 'Bali', flag: '🇮🇩', airportCode: 'DPS', lat: -8.4095, lng: 115.1889 },
+  { id: 'del-in', placeId: 'ChIJL_P_CXMEDTkRw0ZiFAILAAk', name: 'Delhi, India', city: 'New Delhi', country: 'India', countryCode: 'IN', region: 'NCR', flag: '🇮🇳', airportCode: 'DEL', lat: 28.6139, lng: 77.209 },
+  { id: 'bom-in', placeId: 'ChIJwe1EZjDG5zsRaYxkjYnFYrc', name: 'Mumbai, India', city: 'Mumbai', country: 'India', countryCode: 'IN', region: 'Maharashtra', flag: '🇮🇳', airportCode: 'BOM', lat: 19.076, lng: 72.8777 },
+  { id: 'blr-in', placeId: 'ChIJbU60yXAWrjsR4E9-UejD3_g', name: 'Bangalore, India', city: 'Bangalore', country: 'India', countryCode: 'IN', region: 'Karnataka', flag: '🇮🇳', airportCode: 'BLR', lat: 12.9716, lng: 77.5946 },
+  { id: 'jai-in', placeId: 'ChIJ0VqYn1LwbTkRkxJ0B84D350', name: 'Jaipur, India', city: 'Jaipur', country: 'India', countryCode: 'IN', region: 'Rajasthan', flag: '🇮🇳', airportCode: 'JAI', lat: 26.9124, lng: 75.7873 },
+  { id: 'agr-in', placeId: 'ChIJxT7K01dxdTkRjH0_b0f3QpQ', name: 'Agra, India', city: 'Agra', country: 'India', countryCode: 'IN', region: 'Uttar Pradesh', flag: '🇮🇳', airportCode: 'AGR', lat: 27.1767, lng: 78.0081 },
+  { id: 'dxb-ae', placeId: 'ChIJRcbZaklDXz4RYlEphFBu5r0', name: 'Dubai, UAE', city: 'Dubai', country: 'United Arab Emirates', countryCode: 'AE', region: 'Dubai', flag: '🇦🇪', airportCode: 'DXB', lat: 25.2048, lng: 55.2708 },
+  { id: 'doh-qa', placeId: 'ChIJc3U9K_94RT4R6s3F7_yJqYc', name: 'Doha, Qatar', city: 'Doha', country: 'Qatar', countryCode: 'QA', region: 'Ad-Dawhah', flag: '🇶🇦', airportCode: 'DOH', lat: 25.2854, lng: 51.531 },
+  { id: 'ist-tr', placeId: 'ChIJ53fdD2_OyhQRmE8BpxkYgFs', name: 'Istanbul, Turkey', city: 'Istanbul', country: 'Turkey', countryCode: 'TR', region: 'Marmara', flag: '🇹🇷', airportCode: 'IST', lat: 41.0082, lng: 28.9784 },
+  { id: 'cai-eg', placeId: 'ChIJw0tdwp9_WBQRVflx05F4_8o', name: 'Cairo, Egypt', city: 'Cairo', country: 'Egypt', countryCode: 'EG', region: 'Cairo', flag: '🇪🇬', airportCode: 'CAI', lat: 30.0444, lng: 31.2357 },
 
   // Oceania & South America
-  { id: 'syd-au', name: 'Sydney, Australia', city: 'Sydney', country: 'Australia', countryCode: 'AU', region: 'NSW', flag: '🇦🇺', airportCode: 'SYD' },
-  { id: 'mel-au', name: 'Melbourne, Australia', city: 'Melbourne', country: 'Australia', countryCode: 'AU', region: 'Victoria', flag: '🇦🇺', airportCode: 'MEL' },
-  { id: 'akl-nz', name: 'Auckland, New Zealand', city: 'Auckland', country: 'New Zealand', countryCode: 'NZ', region: 'North Island', flag: '🇳🇿', airportCode: 'AKL' },
-  { id: 'gig-br', name: 'Rio de Janeiro, Brazil', city: 'Rio de Janeiro', country: 'Brazil', countryCode: 'BR', region: 'Rio', flag: '🇧🇷', airportCode: 'GIG' },
-  { id: 'eze-ar', name: 'Buenos Aires, Argentina', city: 'Buenos Aires', country: 'Argentina', countryCode: 'AR', region: 'Capital', flag: '🇦🇷', airportCode: 'EZE' },
+  { id: 'syd-au', placeId: 'ChIJP3Sa8ziYEmsRUKgyFmh9AQM', name: 'Sydney, Australia', city: 'Sydney', country: 'Australia', countryCode: 'AU', region: 'NSW', flag: '🇦🇺', airportCode: 'SYD', lat: -33.8688, lng: 151.2093 },
+  { id: 'mel-au', placeId: 'ChIJ90260rVG1moRkM2MIXVWBAQ', name: 'Melbourne, Australia', city: 'Melbourne', country: 'Australia', countryCode: 'AU', region: 'Victoria', flag: '🇦🇺', airportCode: 'MEL', lat: -37.8136, lng: 144.9631 },
+  { id: 'akl-nz', placeId: 'ChIJ--yEWt1vDW0RUI6h_501-c8', name: 'Auckland, New Zealand', city: 'Auckland', country: 'New Zealand', countryCode: 'NZ', region: 'North Island', flag: '🇳🇿', airportCode: 'AKL', lat: -36.8485, lng: 174.7633 },
+  { id: 'gig-br', placeId: 'ChIJW6AIkVXemwARTtIvK2nnUk0', name: 'Rio de Janeiro, Brazil', city: 'Rio de Janeiro', country: 'Brazil', countryCode: 'BR', region: 'Rio', flag: '🇧🇷', airportCode: 'GIG', lat: -22.9068, lng: -43.1729 },
+  { id: 'eze-ar', placeId: 'ChIJvQz5T0xKvJURg_w3LqT9AGY', name: 'Buenos Aires, Argentina', city: 'Buenos Aires', country: 'Argentina', countryCode: 'AR', region: 'Capital', flag: '🇦🇷', airportCode: 'EZE', lat: -34.6037, lng: -58.3816 },
 ];
 
 function getCountryFlag(countryCode?: string): string {
@@ -117,7 +129,6 @@ export function StepLocations({
   const filterLocal = useCallback((query: string): LocationResult[] => {
     const q = query.trim().toLowerCase();
     if (!q) {
-      // Default top recommendation hubs
       return GLOBAL_LOCATIONS.slice(0, 8);
     }
     return GLOBAL_LOCATIONS.filter((loc) => {
@@ -130,13 +141,12 @@ export function StepLocations({
     }).slice(0, 8);
   }, []);
 
-  // Combined source results (local instant matches + remote geocoder results)
+  // Combined source results (local matches + live Google Places Autocomplete results)
   const sourceResults = useMemo(() => {
     const local = filterLocal(sourceQuery);
     if (!sourceQuery.trim() || remoteSourceResults.length === 0) {
       return local;
     }
-    // Merge and deduplicate by name/city
     const seen = new Set(local.map((l) => l.name.toLowerCase()));
     const merged = [...local];
     for (const r of remoteSourceResults) {
@@ -148,7 +158,7 @@ export function StepLocations({
     return merged.slice(0, 10);
   }, [sourceQuery, remoteSourceResults, filterLocal]);
 
-  // Combined destination results (local instant matches + remote geocoder results)
+  // Combined destination results
   const destResults = useMemo(() => {
     const local = filterLocal(destQuery);
     if (!destQuery.trim() || remoteDestResults.length === 0) {
@@ -165,7 +175,7 @@ export function StepLocations({
     return merged.slice(0, 10);
   }, [destQuery, remoteDestResults, filterLocal]);
 
-  // Fetch live autocomplete from backend API with fallback to Open-Meteo direct geocoding
+  // Debounced (300ms) live autocomplete for Source
   useEffect(() => {
     if (!sourceQuery.trim() || sourceQuery.trim().length < 2) {
       setRemoteSourceResults([]);
@@ -179,8 +189,7 @@ export function StepLocations({
       const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
 
       try {
-        // Try backend API first
-        const res = await fetch(`${apiUrl}/places/autocomplete?query=${encodeURIComponent(sourceQuery)}`);
+        const res = await fetch(`${apiUrl}/places/autocomplete?input=${encodeURIComponent(sourceQuery)}`);
         if (res.ok) {
           const data = (await res.json()) as LocationResult[];
           if (!isCancelled && Array.isArray(data) && data.length > 0) {
@@ -190,10 +199,10 @@ export function StepLocations({
           }
         }
       } catch {
-        // Backend unavailable, fallback to live worldwide geocoding
+        // Backend unavailable, fallback
       }
 
-      // Direct Client Fallback to Open-Meteo Geocoding
+      // Direct fallback to Open-Meteo worldwide geocoding
       try {
         const geoUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(sourceQuery)}&count=6&language=en&format=json`;
         const geoRes = await fetch(geoUrl);
@@ -218,6 +227,7 @@ export function StepLocations({
               const name = country ? `${r.name}, ${country}` : r.name;
               return {
                 id: `geo-${r.id}`,
+                placeId: `geo-${r.id}`,
                 name,
                 city: r.name,
                 country,
@@ -238,14 +248,14 @@ export function StepLocations({
       }
     };
 
-    const timer = setTimeout(fetchSource, 250);
+    const timer = setTimeout(fetchSource, 300);
     return () => {
       isCancelled = true;
       clearTimeout(timer);
     };
   }, [sourceQuery]);
 
-  // Destination autocomplete fetch
+  // Debounced (300ms) live autocomplete for Destination
   useEffect(() => {
     if (!destQuery.trim() || destQuery.trim().length < 2) {
       setRemoteDestResults([]);
@@ -259,7 +269,7 @@ export function StepLocations({
       const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
 
       try {
-        const res = await fetch(`${apiUrl}/places/autocomplete?query=${encodeURIComponent(destQuery)}`);
+        const res = await fetch(`${apiUrl}/places/autocomplete?input=${encodeURIComponent(destQuery)}`);
         if (res.ok) {
           const data = (await res.json()) as LocationResult[];
           if (!isCancelled && Array.isArray(data) && data.length > 0) {
@@ -296,6 +306,7 @@ export function StepLocations({
               const name = country ? `${r.name}, ${country}` : r.name;
               return {
                 id: `geo-${r.id}`,
+                placeId: `geo-${r.id}`,
                 name,
                 city: r.name,
                 country,
@@ -316,7 +327,7 @@ export function StepLocations({
       }
     };
 
-    const timer = setTimeout(fetchDest, 250);
+    const timer = setTimeout(fetchDest, 300);
     return () => {
       isCancelled = true;
       clearTimeout(timer);
@@ -339,25 +350,36 @@ export function StepLocations({
 
   const handleSelectSource = (place: LocationResult) => {
     setSourceQuery(place.name);
-    onUpdate({ sourceLocation: place.name });
+    onUpdate({
+      sourceLocation: place.name,
+      sourceLat: place.lat,
+      sourceLng: place.lng,
+      sourcePlaceId: place.placeId || place.id,
+    });
     setShowSourceDropdown(false);
   };
 
   const handleSelectDest = (place: LocationResult) => {
     setDestQuery(place.name);
-    onUpdate({ destinationLocation: place.name });
+    onUpdate({
+      destinationLocation: place.name,
+      destinationLat: place.lat,
+      destinationLng: place.lng,
+      destinationPlaceId: place.placeId || place.id,
+      coverPhotoUrl: place.photoUrl,
+    });
     setShowDestDropdown(false);
   };
 
   const popularDestinations = [
-    { name: 'Kyoto, Japan', flag: '🇯🇵' },
-    { name: 'Rome, Italy', flag: '🇮🇹' },
-    { name: 'Paris, France', flag: '🇫🇷' },
-    { name: 'Tokyo, Japan', flag: '🇯🇵' },
-    { name: 'Bali, Indonesia', flag: '🇮🇩' },
-    { name: 'San Francisco, USA', flag: '🇺🇸' },
-    { name: 'London, United Kingdom', flag: '🇬🇧' },
-    { name: 'Santorini, Greece', flag: '🇬🇷' },
+    { name: 'Kyoto, Japan', flag: '🇯🇵', lat: 35.0116, lng: 135.7681, placeId: 'ChIJ8S5-5X_6AWARJ3v8dJc9_8o' },
+    { name: 'Rome, Italy', flag: '🇮🇹', lat: 41.9028, lng: 12.4964, placeId: 'ChIJu46S-ZZhLxMROG5lkwZ3D7k' },
+    { name: 'Paris, France', flag: '🇫🇷', lat: 48.8566, lng: 2.3522, placeId: 'ChIJD7fiBh9u5kcRYJSMaMOCCwQ' },
+    { name: 'Tokyo, Japan', flag: '🇯🇵', lat: 35.6762, lng: 139.6503, placeId: 'ChIJ513Oi1bOGGARaFGWMrqIOrc' },
+    { name: 'Bali, Indonesia', flag: '🇮🇩', lat: -8.4095, lng: 115.1889, placeId: 'ChIJ-b-0_L_F0i0R7y0Uq-1mYV4' },
+    { name: 'San Francisco, USA', flag: '🇺🇸', lat: 37.7749, lng: -122.4194, placeId: 'ChIJIQBpAG2ahYAR_6128GcTUEo' },
+    { name: 'London, United Kingdom', flag: '🇬🇧', lat: 51.5074, lng: -0.1278, placeId: 'ChIJdd4hrwug2EcRmSrV3Vo6llI' },
+    { name: 'Santorini, Greece', flag: '🇬🇷', lat: 36.3932, lng: 25.4615, placeId: 'ChIJ-WbW0_L_F0i0R7y0Uq-1mYV4' },
   ];
 
   const isValid = sourceQuery.trim().length > 0 && destQuery.trim().length > 0;
@@ -373,7 +395,7 @@ export function StepLocations({
           Where is your journey taking you?
         </h2>
         <p className="text-xs sm:text-sm text-tripwise-muted max-w-md mx-auto">
-          Instant geocoding and search across global airports, cities, and cultural destinations.
+          Google Places Autocomplete for any town, city, or destination in the world.
         </p>
       </div>
 
@@ -548,7 +570,12 @@ export function StepLocations({
                   type="button"
                   onClick={() => {
                     setDestQuery(d.name);
-                    onUpdate({ destinationLocation: d.name });
+                    onUpdate({
+                      destinationLocation: d.name,
+                      destinationLat: d.lat,
+                      destinationLng: d.lng,
+                      destinationPlaceId: d.placeId,
+                    });
                   }}
                   className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all active:scale-95 cursor-pointer ${
                     isCurrent

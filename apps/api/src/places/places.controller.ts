@@ -39,11 +39,28 @@ export class PlacesController {
 
   /**
    * GET /places/autocomplete
-   * Live real-world geocoding & autocomplete suggestions for origin and destination search.
+   * Live Google Places Autocomplete (types=(cities)) with real lat/lng & place_id.
    */
   @Get('places/autocomplete')
-  async autocompletePlaces(@Query('query') query: string) {
-    return this.placesService.searchLocations(query || '');
+  async autocompletePlaces(
+    @Query('input') input?: string,
+    @Query('query') query?: string,
+  ) {
+    const searchTerm = input || query || '';
+    return this.placesService.searchLocations(searchTerm);
+  }
+
+  /**
+   * GET /places/destination-photo
+   * Returns a high-resolution Google Places photo for the destination, cached in PostgreSQL.
+   */
+  @Get('places/destination-photo')
+  async getDestinationPhoto(
+    @Query('destination') destination: string,
+    @Query('placeId') placeId?: string,
+  ) {
+    const photoUrl = await this.placesService.getDestinationPhoto(destination, placeId);
+    return { destination, photoUrl };
   }
 
   /**

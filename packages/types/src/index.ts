@@ -39,6 +39,13 @@ export interface TripRecord {
   status: TripStatus;
   createdAt: ISODateString;
   allocations?: BudgetAllocation[];
+  sourceLat?: number;
+  sourceLng?: number;
+  sourcePlaceId?: string;
+  destinationLat?: number;
+  destinationLng?: number;
+  destinationPlaceId?: string;
+  coverPhotoUrl?: string;
 }
 
 export interface CreateTripRequest {
@@ -51,6 +58,13 @@ export interface CreateTripRequest {
   travelStyle: TravelStyle;
   travelersCount?: number;
   status?: TripStatus;
+  sourceLat?: number;
+  sourceLng?: number;
+  sourcePlaceId?: string;
+  destinationLat?: number;
+  destinationLng?: number;
+  destinationPlaceId?: string;
+  coverPhotoUrl?: string;
 }
 
 // ─── Budget Allocation ────────────────────────────────────────────────────────

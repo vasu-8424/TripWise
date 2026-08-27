@@ -49,14 +49,19 @@ export default function DashboardPage() {
 
   // Fetch real trips and user profile from NestJS API
   useEffect(() => {
+    if (sessionLoading) return;
+
     const fetchUserData = async () => {
       const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
       const token = session?.session?.token;
+      const userId = session?.user?.id;
       const headers: Record<string, string> = {};
+
       if (token) {
         headers['Authorization'] = `Bearer ${token}`;
-      } else {
-        headers['x-user-id'] = 'qa-lead-user';
+        if (userId) {
+          headers['x-user-id'] = userId;
+        }
       }
 
       // 1. Fetch user profile
@@ -104,7 +109,7 @@ export default function DashboardPage() {
     };
 
     fetchUserData();
-  }, [session?.session?.token]);
+  }, [session?.session?.token, session?.user?.id, sessionLoading]);
 
   // Filter & sort trips
   const filteredTrips = useMemo(() => {

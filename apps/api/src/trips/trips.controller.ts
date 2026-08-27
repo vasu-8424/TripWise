@@ -8,6 +8,7 @@ import {
   UseGuards,
   HttpCode,
   HttpStatus,
+  Logger,
 } from '@nestjs/common';
 
 import { NeonAuthGuard, CurrentUser } from '../common';
@@ -19,6 +20,8 @@ import { UpdateBudgetAllocationsDto } from './dto/update-budget.dto';
 @Controller('trips')
 @UseGuards(NeonAuthGuard)
 export class TripsController {
+  private readonly logger = new Logger(TripsController.name);
+
   constructor(private readonly tripsService: TripsService) {}
 
   /**
@@ -31,6 +34,9 @@ export class TripsController {
     @CurrentUser() user: NeonUser,
     @Body() dto: CreateTripDto,
   ) {
+    this.logger.log(
+      `[TripsController] Creating trip for user_id: ${user.id} (destination: ${dto.destinationLocation})`,
+    );
     return this.tripsService.create(user.id, dto);
   }
 
@@ -40,6 +46,7 @@ export class TripsController {
    */
   @Get()
   findAll(@CurrentUser() user: NeonUser) {
+    this.logger.log(`[TripsController] Fetching all trips for user_id: ${user.id}`);
     return this.tripsService.findAll(user.id);
   }
 
@@ -52,6 +59,7 @@ export class TripsController {
     @CurrentUser() user: NeonUser,
     @Param('id') id: string,
   ) {
+    this.logger.log(`[TripsController] Fetching trip ${id} for user_id: ${user.id}`);
     return this.tripsService.findOne(user.id, id);
   }
 
@@ -78,6 +86,7 @@ export class TripsController {
     @Param('id') id: string,
     @Body() dto: UpdateBudgetAllocationsDto,
   ) {
+    this.logger.log(`[TripsController] Updating budget allocations for trip ${id} (user_id: ${user.id})`);
     return this.tripsService.updateBudgetAllocations(user.id, id, dto);
   }
 }

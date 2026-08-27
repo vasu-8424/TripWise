@@ -50,10 +50,12 @@ export function ItineraryMap({ items, destinationName }: ItineraryMapProps) {
         });
         mapInstanceRef.current = map;
 
-        // Add clean CartoDB Voyager / OSM tile layer
-        L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+        // Standard OpenStreetMap public tile server (100% free, zero watermarks, no API key required)
+        const osmTileUrl = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+        console.log('[ItineraryMap] Using OSM Tile Layer:', osmTileUrl);
+        L.tileLayer(osmTileUrl, {
           maxZoom: 19,
-          subdomains: 'abcd',
+          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
         }).addTo(map);
 
         // Add Zoom Control at bottom right

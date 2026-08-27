@@ -55,6 +55,10 @@ interface ApiTripDetail {
   currency: string;
   travel_style: string;
   status: string;
+  cover_photo_url?: string;
+  destination_lat?: number;
+  destination_lng?: number;
+  destination_place_id?: string;
   allocations?: Array<{
     category: string;
     percentage: number | string;
@@ -116,11 +120,20 @@ export default function TripDetailPage() {
       setLoading(true);
       const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
       const token = session?.session?.token;
+      const userId = session?.user?.id;
+
+      const reqHeaders: Record<string, string> = {};
+      if (token) {
+        reqHeaders['Authorization'] = `Bearer ${token}`;
+        if (userId) {
+          reqHeaders['x-user-id'] = userId;
+        }
+      }
 
       try {
         console.log('[TripDetail] Fetching from API:', `${apiUrl}/trips/${tripId}`);
         const res = await fetch(`${apiUrl}/trips/${tripId}`, {
-          headers: token ? { Authorization: `Bearer ${token}` } : {},
+          headers: reqHeaders,
         });
         console.log('[TripDetail] Trip fetch response status:', res.status);
 
@@ -137,11 +150,25 @@ export default function TripDetailPage() {
             currency: apiData.currency,
             travelStyle: (apiData.travel_style as TravelStyle) || 'mixed',
             status: (apiData.status as TripStatus) || 'planned',
-            imageUrl: getDynamicImageForDestination(apiData.destination_location),
+            imageUrl: apiData.cover_photo_url || getDynamicImageForDestination(apiData.destination_location),
             createdAt: new Date().toISOString(),
           };
 
           setTrip(parsedTrip);
+
+          // Fetch high-res Google Places destination photo in background if not already cached
+          if (!apiData.cover_photo_url) {
+            fetch(
+              `${apiUrl}/places/destination-photo?destination=${encodeURIComponent(apiData.destination_location)}&placeId=${encodeURIComponent(apiData.destination_place_id || '')}`,
+            )
+              .then((r) => (r.ok ? r.json() : null))
+              .then((pData: { photoUrl?: string } | null) => {
+                if (pData?.photoUrl) {
+                  setTrip((prev) => (prev ? { ...prev, imageUrl: pData.photoUrl! } : null));
+                }
+              })
+              .catch(() => {});
+          }
 
           // Parse budget allocations
           if (apiData.allocations && apiData.allocations.length > 0) {
@@ -171,7 +198,7 @@ export default function TripDetailPage() {
           setLoading(false);
 
           // Fetch child modules in parallel without blocking initial UI render
-          const headers: HeadersInit = token ? { Authorization: `Bearer ${token}` } : {};
+          const headers: HeadersInit = reqHeaders;
 
           Promise.allSettled([
             // 1. Members

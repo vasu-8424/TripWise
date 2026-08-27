@@ -72,20 +72,13 @@ export default function HomePage() {
           </Link>
 
           {/* Center: Absolutely centered links */}
-          <div className="absolute left-1/2 -translate-x-1/2 flex gap-8 max-md:hidden">
+          <div className="absolute left-1/2 -translate-x-1/2 flex gap-10 max-md:hidden">
             <Link
               href="/dashboard"
               className="bg-transparent border-none cursor-pointer font-sans text-[15px] font-medium uppercase text-tripwise-text tracking-[0.04em] transition-opacity hover:opacity-55 no-underline"
             >
               Discover
             </Link>
-            <button
-              type="button"
-              onClick={() => router.push('/dashboard')}
-              className="bg-transparent border-none cursor-pointer font-sans text-[15px] font-medium uppercase text-tripwise-text tracking-[0.04em] transition-opacity hover:opacity-55"
-            >
-              Pricing
-            </button>
             <button
               type="button"
               onClick={() => router.push('/dashboard')}
