@@ -1,0 +1,63 @@
+version: '3.9'
+
+services:
+  # ─── PostgreSQL ──────────────────────────────────────────────────────────────
+  postgres:
+    image: postgres:16-alpine
+    container_name: tripwise_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-tripwise}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-tripwise_secret}
+      POSTGRES_DB: ${POSTGRES_DB:-tripwise_dev}
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER:-tripwise}']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ─── NestJS API ──────────────────────────────────────────────────────────────
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    container_name: tripwise_api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: postgresql://${POSTGRES_USER:-tripwise}:${POSTGRES_PASSWORD:-tripwise_secret}@postgres:5432/${POSTGRES_DB:-tripwise_dev}
+      PORT: ${API_PORT:-3001}
+      ML_SERVICE_URL: http://ml-service:${ML_PORT:-8000}
+    ports:
+      - '${API_PORT:-3001}:3001'
+    volumes:
+      - ./apps/api:/app/apps/api
+      - ./packages:/app/packages
+      - /app/node_modules
+      - /app/apps/api/node_modules
+    command: pnpm --filter @tripwise/api start:dev
+
+  # ─── FastAPI ML Service ───────────────────────────────────────────────────────
+  ml-service:
+    build:
+      context: apps/ml-service
+      dockerfile: Dockerfile
+    container_name: tripwise_ml
+    restart: unless-stopped
+    environment:
+      PORT: ${ML_PORT:-8000}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-tripwise}:${POSTGRES_PASSWORD:-tripwise_secret}@postgres:5432/${POSTGRES_DB:-tripwise_dev}
+    ports:
+      - '${ML_PORT:-8000}:8000'
+    volumes:
+      - ./apps/ml-service:/app
+
+volumes:
+  postgres_data:
