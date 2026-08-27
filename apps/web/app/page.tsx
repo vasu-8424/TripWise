@@ -8,9 +8,7 @@ import { Upload } from 'lucide-react';
 export default function HomePage() {
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [videoSrc, setVideoSrc] = useState<string>(
-    'https://assets.mixkit.co/videos/preview/mixkit-aerial-view-of-a-mountain-valley-during-sunset-41444-large.mp4'
-  );
+  const [videoSrc, setVideoSrc] = useState<string>('/intro_video.mp4');
   const [promptText, setPromptText] = useState(
     "I'm planning a 7-day trip to Japan in October. I love food, hidden cafes, scenic hikes, and want to avoid crowds...."
   );
@@ -47,7 +45,10 @@ export default function HomePage() {
         playsInline
         className="absolute inset-0 w-full h-full object-cover z-0"
         src={videoSrc}
-      />
+      >
+        <source src={videoSrc} type="video/mp4" />
+        <source src="/intro_video.mp4" type="video/mp4" />
+      </video>
 
       {/* Top gradient overlay (z-1) */}
       <div
